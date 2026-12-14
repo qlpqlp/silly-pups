@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "meta": {
     "name": "DogeGo",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "logoPath": "logo.png",
     "shortDescription": "Much Faster Full Dogecoin Node",
     "longDescription": "DogeGo is an open-source Dogecoin full node written in Go, with a built-in web dashboard, BlockStep explorer, HD wallet, and Core-compatible JSON-RPC. This PUP starts the setup wizard over plain HTTP (native -notls / DOGEGO_NO_TLS) for DogeBox. Use ./dogedata under /storage/dogego in the wizard, then configure the node in the web UI.",
@@ -64,7 +64,7 @@
       {
         "name": "rpc-mainnet",
         "type": "tcp",
-        "port": 22557,
+        "port": 22555,
         "interfaces": ["dogego-rpc"],
         "listenOnHost": false,
         "webUI": false

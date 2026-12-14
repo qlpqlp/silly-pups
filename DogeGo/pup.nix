@@ -130,40 +130,61 @@ let
     fi
     # Keep conf aligned with the pup IP: wizard defaults write localhost:2013, which
     # breaks the DogeBox reverse proxy after setup until the container restarts.
-    CONF="$WORKDIR/dogecoinconf.json"
-    if [ ! -f "$CONF" ] && [ -f "$WORKDIR/.config/DogeGo/dogecoinconf.json" ]; then
-      CONF="$WORKDIR/.config/DogeGo/dogecoinconf.json"
-    fi
-    if [ -f "$CONF" ] && command -v ${pkgs.python3}/bin/python3 >/dev/null 2>&1; then
-      ${pkgs.python3}/bin/python3 - "$CONF" "$WEBUI" <<'PY' || true
+    # Loopback JSON-RPC (127.0.0.1:22555) is not reachable through the published
+    # host port. Rebind those to 0.0.0.0 and keep the port and rpcallowip list.
+    CONF_ARGS=()
+    for _c in "$WORKDIR/dogecoinconf.json" "$WORKDIR/.config/DogeGo/dogecoinconf.json"; do
+      if [ -f "$_c" ]; then
+        CONF_ARGS+=("$_c")
+      fi
+    done
+    if [ "''${#CONF_ARGS[@]}" -gt 0 ] && command -v ${pkgs.python3}/bin/python3 >/dev/null 2>&1; then
+      ${pkgs.python3}/bin/python3 - "$WEBUI" "''${CONF_ARGS[@]}" <<'PY' || true
 import json, sys
-path, webui = sys.argv[1], sys.argv[2]
-try:
-    with open(path, encoding="utf-8") as f:
-        conf = json.load(f)
-except Exception:
-    raise SystemExit(0)
-changed = False
-for k, v in (
-    ("webui", webui),
-    ("webui_tls_local", False),
-    ("rpc_tls_local", False),
-    ("local_tls_trust_ca", False),
-    ("no_tls", True),
-    ("tray", False),
-    ("nobrowser", True),
-):
-    if conf.get(k) != v:
-        conf[k] = v
+webui = sys.argv[1]
+paths = sys.argv[2:]
+
+def rebind_rpc(addr):
+    addr = (addr or "").strip()
+    if not addr or ":" not in addr:
+        return addr
+    host, port = addr.rsplit(":", 1)
+    host = host.strip().strip("[]").lower()
+    if host in ("127.0.0.1", "localhost", "::1"):
+        return "0.0.0.0:" + port
+    return addr
+
+for path in paths:
+    try:
+        with open(path, encoding="utf-8") as f:
+            conf = json.load(f)
+    except Exception:
+        continue
+    changed = False
+    for k, v in (
+        ("webui", webui),
+        ("webui_tls_local", False),
+        ("rpc_tls_local", False),
+        ("local_tls_trust_ca", False),
+        ("no_tls", True),
+        ("tray", False),
+        ("nobrowser", True),
+    ):
+        if conf.get(k) != v:
+            conf[k] = v
+            changed = True
+    for k in ("webui_tls_cert", "webui_tls_key", "rpc_tls_cert", "rpc_tls_key"):
+        if conf.pop(k, None) is not None:
+            changed = True
+    new_rpc = rebind_rpc(conf.get("rpc", ""))
+    if new_rpc and conf.get("rpc") != new_rpc:
+        conf["rpc"] = new_rpc
         changed = True
-for k in ("webui_tls_cert", "webui_tls_key", "rpc_tls_cert", "rpc_tls_key"):
-    if conf.pop(k, None) is not None:
-        changed = True
-if changed:
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(conf, f, indent=2)
-        f.write("\n")
-    print("DogeGo pup: aligned conf", path, "webui=", webui)
+    if changed:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(conf, f, indent=2)
+            f.write("\n")
+        print("DogeGo pup: aligned conf", path, "webui=", webui, "rpc=", conf.get("rpc", ""))
 PY
     fi
 

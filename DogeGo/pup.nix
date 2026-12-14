@@ -4,8 +4,8 @@
 # Starts the setup wizard (no -datadir / no seeded dogecoinconf.json).
 # cwd is /storage/dogego so wizard default ./dogedata → /storage/dogego/dogedata.
 #
-# Plain HTTP: native DogeGo -notls + DOGEGO_NO_TLS (commit 02932c9+). Do NOT pin
-# pre-notls revs (e.g. 9d88c34) — wizard defaults force webui_tls_local + CA install,
+# Plain HTTP: native DogeGo -notls + DOGEGO_NO_TLS. Do NOT pin
+# pre-notls revs (e.g. 9d88c34). Wizard defaults force webui_tls_local + CA install,
 # and omitempty JSON makes the old setup UI treat "TLS off" as "TLS on" when saving.
 #
 # DogeBox proxies from a private IP: set DOGEGO_TRUST_PRIVATE_CLIENTS=1 so setup
@@ -18,17 +18,16 @@
 # top-level CGO_ENABLED = "0" (legacy/injected) makes evaluation fail with
 # overlapping env vs derivation attributes.
 #
-# Includes native -notls / DOGEGO_NO_TLS. Keep src.hash / goModules outputHash in sync
+# v0.1.1-beta source lives in core/. Keep src.hash / goModules outputHash in sync
 # with the pinned rev, then recompute manifest.json nixFileSha256 (LF SHA-256 of this file).
 { pkgs ? import <nixpkgs> {} }:
 
 let
   src = pkgs.fetchgit {
-    url = "https://github.com/qlpqlp/dogego.git";
-    # Pins DogeGo v0.1.0 pre-release (0.1.0-beta): -notls, private-client trust,
-    # post-wizard webui align for DogeBox (incl. tray/redirect fixes).
-    rev = "11482a10493171ba740baddd7c913385a2ddbeab";
-    hash = "sha256-kHB+d+6My4TZ7fNGKH6BudWeWDccmaA535wGMPAM8KM=";
+    url = "https://github.com/dogego-org/dogego.git";
+    # Release v0.1.1-beta (c5437e318bc7282ae0ccbdb42f815be322f0c41d).
+    rev = "c5437e318bc7282ae0ccbdb42f815be322f0c41d";
+    hash = "sha256-NXkkQdamhE7fmvGiNKbvyDgYPDyi6JamI5fLEf3JLyU=";
   };
 
   goModules = pkgs.stdenv.mkDerivation {
@@ -48,7 +47,7 @@ let
       runHook preConfigure
       export GOCACHE=$TMPDIR/go-cache
       export GOPATH=$TMPDIR/go
-      cd DogeGo
+      cd core
       runHook postConfigure
     '';
     buildPhase = ''
@@ -65,17 +64,21 @@ let
     '';
     dontFixup = true;
     outputHashMode = "recursive";
-    outputHash = "sha256-xwHNyDyPMEXSY7A71/t/mGdgtoXxibiHghu8OvfVOYI=";
+    outputHash = "sha256-2mi9ZX5j7ywPfTwon0TkDLCNEgQKNroZSw8Oy6rElA4=";
   };
 
   dogego_bin = pkgs.stdenv.mkDerivation {
     pname = "dogego";
-    version = "0.1.0";
+    version = "0.1.1";
     inherit src;
 
     nativeBuildInputs = [ pkgs.go_1_24 ];
 
     dontConfigure = true;
+
+    # v0.1.1 already keeps a non-loopback -webui in the saved conf
+    # (ui.alignWebUIWithListen and the post-wizard refresh in cmd/dogego).
+    # Do not postPatch those files. The old patch targets are gone and Nix would stop the build.
 
     buildPhase = ''
       runHook preBuild
@@ -86,7 +89,7 @@ let
       export CGO_ENABLED=0
       export GOPROXY=off
       export GOSUMDB=off
-      cd DogeGo
+      cd core
       rm -rf vendor
       cp -r --reflink=auto ${goModules} vendor
       go build -mod=vendor -trimpath -ldflags="-s -w" -o dogego ./cmd/dogego
@@ -185,7 +188,7 @@ PY
 
   monitor = pkgs.stdenv.mkDerivation {
     pname = "dogego-monitor";
-    version = "0.1.0";
+    version = "0.1.1";
     src = ./monitor;
     nativeBuildInputs = [ pkgs.go_1_24 ];
     dontConfigure = true;

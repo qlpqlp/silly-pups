@@ -13,6 +13,13 @@
 # Force webui=$DBX_PUP_IP:2013 in conf + CLI (wizard defaults to localhost and
 # would break the proxy right after first setup until container restart).
 # DOGEGO_HEADLESS=1 / -tray=false avoid desktop tray/DBus noise in the pup.
+# -firewall never: the pup has no ufw/firewalld; DogeBox opens the manifest ports.
+#
+# Ports (keep in sync with manifest.json exposes):
+#   2013  dashboard (mainnet, or the only network)
+#   2014  testnet dashboard, only when both networks are switched on
+#   22556 / 44556  P2P mainnet / testnet
+#   22555 / 44555  JSON-RPC mainnet / testnet
 #
 # Avoid pkgs.buildGoModule: DogeBox nixpkgs sets env.CGO_ENABLED, and a
 # top-level CGO_ENABLED = "0" (legacy/injected) makes evaluation fail with
@@ -130,19 +137,40 @@ let
     fi
     # Keep conf aligned with the pup IP: wizard defaults write localhost:2013, which
     # breaks the DogeBox reverse proxy after setup until the container restarts.
-    # Loopback JSON-RPC (127.0.0.1:22555) is not reachable through the published
-    # host port. Rebind those to 0.0.0.0 and keep the port and rpcallowip list.
-    CONF_ARGS=()
-    for _c in "$WORKDIR/dogecoinconf.json" "$WORKDIR/.config/DogeGo/dogecoinconf.json"; do
-      if [ -f "$_c" ]; then
-        CONF_ARGS+=("$_c")
+    # A loopback "rpc" value cannot be reached on the published host port.
+    #
+    # When both networks are switched on, DogeGo keeps one conf per network in the
+    # data folder (dogecoinconf.mainnet.json, dogecoinconf.testnet.json) plus
+    # instances.json, and starts testnet as a second process from its own conf.
+    # That conf says localhost:2014, which the DogeBox proxy cannot reach, so the
+    # same alignment puts mainnet on $DBX_PUP_IP:2013 and testnet on $DBX_PUP_IP:2014.
+    #
+    # "firewall": "never" because a pup has no ufw or firewalld of its own. DogeBox
+    # opens the ports listed in manifest.json on the host. Without it the dashboard
+    # shows a "Firewall - action needed" banner that nobody can act on in here.
+    align_one_conf() {
+      _conf="$1"
+      if [ ! -f "$_conf" ]; then
+        return 0
       fi
-    done
-    if [ "''${#CONF_ARGS[@]}" -gt 0 ] && command -v ${pkgs.python3}/bin/python3 >/dev/null 2>&1; then
-      ${pkgs.python3}/bin/python3 - "$WEBUI" "''${CONF_ARGS[@]}" <<'PY' || true
-import json, sys
-webui = sys.argv[1]
-paths = sys.argv[2:]
+      if ! command -v ${pkgs.python3}/bin/python3 >/dev/null 2>&1; then
+        return 0
+      fi
+      ${pkgs.python3}/bin/python3 - "$_conf" "$BIND" "$WORKDIR" <<'PY' || true
+import json, os, sys
+path, bind, workdir = sys.argv[1], sys.argv[2], sys.argv[3]
+
+def load(p):
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+def save(p, doc):
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=2)
+        f.write("\n")
 
 def rebind_rpc(addr):
     addr = (addr or "").strip()
@@ -154,12 +182,11 @@ def rebind_rpc(addr):
         return "0.0.0.0:" + port
     return addr
 
-for path in paths:
-    try:
-        with open(path, encoding="utf-8") as f:
-            conf = json.load(f)
-    except Exception:
-        continue
+def align_conf(p, port):
+    conf = load(p)
+    if not isinstance(conf, dict):
+        return None
+    webui = bind + ":" + port
     changed = False
     for k, v in (
         ("webui", webui),
@@ -169,6 +196,7 @@ for path in paths:
         ("no_tls", True),
         ("tray", False),
         ("nobrowser", True),
+        ("firewall", "never"),
     ):
         if conf.get(k) != v:
             conf[k] = v
@@ -181,12 +209,43 @@ for path in paths:
         conf["rpc"] = new_rpc
         changed = True
     if changed:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(conf, f, indent=2)
-            f.write("\n")
-        print("DogeGo pup: aligned conf", path, "webui=", webui, "rpc=", conf.get("rpc", ""))
+        save(p, conf)
+        print("DogeGo pup: aligned conf", p, "webui=", webui, "rpc=", conf.get("rpc", ""))
+    return conf
+
+def align_instances(p):
+    doc = load(p)
+    if not isinstance(doc, dict) or not isinstance(doc.get("instances"), list):
+        return
+    changed = False
+    for entry in doc["instances"]:
+        if not isinstance(entry, dict):
+            continue
+        net = str(entry.get("network") or "").strip().lower()
+        want = bind + (":2014" if net in ("testnet", "reboottestnet") else ":2013")
+        if entry.get("webui") != want:
+            entry["webui"] = want
+            changed = True
+    if changed:
+        save(p, doc)
+        print("DogeGo pup: aligned", p)
+
+conf = align_conf(path, "2013")
+if conf is None:
+    raise SystemExit(0)
+# Both networks on: instances.json exists in the data folder.
+datadir = str(conf.get("datadir") or "").strip()
+if datadir:
+    datadir = os.path.normpath(os.path.join(workdir, datadir))
+    instances = os.path.join(datadir, "instances.json")
+    if os.path.isfile(instances):
+        align_conf(os.path.join(datadir, "dogecoinconf.mainnet.json"), "2013")
+        align_conf(os.path.join(datadir, "dogecoinconf.testnet.json"), "2014")
+        align_instances(instances)
 PY
-    fi
+    }
+    align_one_conf "$WORKDIR/dogecoinconf.json" || true
+    align_one_conf "$WORKDIR/.config/DogeGo/dogecoinconf.json" || true
 
     cd "$WORKDIR"
 
@@ -204,6 +263,7 @@ PY
         -webui "$WEBUI" \
         -nobrowser \
         -tray=false \
+        -firewall never \
         -notls
   '';
 

@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "meta": {
     "name": "DogeGo",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "logoPath": "logo.png",
     "shortDescription": "Much Faster Full Dogecoin Node",
     "longDescription": "DogeGo is an open-source Dogecoin full node written in Go, with a built-in web dashboard, BlockStep explorer, HD wallet, and Core-compatible JSON-RPC. This PUP starts the setup wizard over plain HTTP (native -notls / DOGEGO_NO_TLS) for DogeBox. Built from DogeGo v0.1.2-beta. Use ./dogedata under /storage/dogego in the wizard, then configure the node in the web UI.",
@@ -16,7 +16,7 @@
   "container": {
     "build": {
       "nixFile": "pup.nix",
-      "nixFileSha256": "3f4be703735ce4efb1e1f418cd008dd080230916712a053c2b0c0e04b402b5f3"
+      "nixFileSha256": "0d93271cea75a409ea02f6632fe7f28ca2780adee5e1f7f63708e469a7b85500"
     },
     "services": [
       {

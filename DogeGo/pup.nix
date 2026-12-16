@@ -71,7 +71,7 @@ let
     '';
     dontFixup = true;
     outputHashMode = "recursive";
-    outputHash = "sha256-2mi9ZX5j7ywPfTwon0TkDLCNEgQKNroZSw8Oy6rElA4=";
+    outputHash = "sha256-Vs4y+s05a+o9ygvs0qnuUHC8X0ZpEq4dFHiiRs+2CxQ=";
   };
 
   dogego_bin = pkgs.stdenv.mkDerivation {

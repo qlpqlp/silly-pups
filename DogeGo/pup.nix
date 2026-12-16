@@ -25,16 +25,16 @@
 # top-level CGO_ENABLED = "0" (legacy/injected) makes evaluation fail with
 # overlapping env vs derivation attributes.
 #
-# v0.1.1-beta source lives in core/. Keep src.hash / goModules outputHash in sync
+# v0.1.2-beta source lives in core/. Keep src.hash / goModules outputHash in sync
 # with the pinned rev, then recompute manifest.json nixFileSha256 (LF SHA-256 of this file).
 { pkgs ? import <nixpkgs> {} }:
 
 let
   src = pkgs.fetchgit {
     url = "https://github.com/dogego-org/dogego.git";
-    # Release v0.1.1-beta (c5437e318bc7282ae0ccbdb42f815be322f0c41d).
-    rev = "c5437e318bc7282ae0ccbdb42f815be322f0c41d";
-    hash = "sha256-NXkkQdamhE7fmvGiNKbvyDgYPDyi6JamI5fLEf3JLyU=";
+    # Release v0.1.2-beta (560e166d3ea1695af975b1fd82e42bbf129617fa).
+    rev = "560e166d3ea1695af975b1fd82e42bbf129617fa";
+    hash = "sha256-r8Ph4oXuhZlaaQam3gZ+DzoaPi29rw9VD6PPiQKyjh0=";
   };
 
   goModules = pkgs.stdenv.mkDerivation {
@@ -76,14 +76,14 @@ let
 
   dogego_bin = pkgs.stdenv.mkDerivation {
     pname = "dogego";
-    version = "0.1.1";
+    version = "0.1.2";
     inherit src;
 
     nativeBuildInputs = [ pkgs.go_1_24 ];
 
     dontConfigure = true;
 
-    # v0.1.1 already keeps a non-loopback -webui in the saved conf
+    # v0.1.2 already keeps a non-loopback -webui in the saved conf
     # (ui.alignWebUIWithListen and the post-wizard refresh in cmd/dogego).
     # Do not postPatch those files. The old patch targets are gone and Nix would stop the build.
 

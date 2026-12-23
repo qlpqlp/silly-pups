@@ -25,16 +25,16 @@
 # top-level CGO_ENABLED = "0" (legacy/injected) makes evaluation fail with
 # overlapping env vs derivation attributes.
 #
-# v0.1.2-beta source lives in core/. Keep src.hash / goModules outputHash in sync
+# v0.1.3-beta source lives in core/. Keep src.hash / goModules outputHash in sync
 # with the pinned rev, then recompute manifest.json nixFileSha256 (LF SHA-256 of this file).
 { pkgs ? import <nixpkgs> {} }:
 
 let
   src = pkgs.fetchgit {
     url = "https://github.com/dogego-org/dogego.git";
-    # Release v0.1.2-beta (560e166d3ea1695af975b1fd82e42bbf129617fa).
-    rev = "560e166d3ea1695af975b1fd82e42bbf129617fa";
-    hash = "sha256-r8Ph4oXuhZlaaQam3gZ+DzoaPi29rw9VD6PPiQKyjh0=";
+    # Release v0.1.3-beta (16604d5282fc5432362786dbc9635670509f3887).
+    rev = "16604d5282fc5432362786dbc9635670509f3887";
+    hash = "sha256-dGnhTg9FAKjzCdn9dplf+ynVvsGSucqxegE8Sl2G/EY=";
   };
 
   goModules = pkgs.stdenv.mkDerivation {
@@ -71,19 +71,19 @@ let
     '';
     dontFixup = true;
     outputHashMode = "recursive";
-    outputHash = "sha256-Vs4y+s05a+o9ygvs0qnuUHC8X0ZpEq4dFHiiRs+2CxQ=";
+    outputHash = "sha256-Kn2LzA+41WJ3gsSlCUQcO1nIiErY8nbh0ZkpVJ95bkQ=";
   };
 
   dogego_bin = pkgs.stdenv.mkDerivation {
     pname = "dogego";
-    version = "0.1.2";
+    version = "0.1.3";
     inherit src;
 
     nativeBuildInputs = [ pkgs.go_1_24 ];
 
     dontConfigure = true;
 
-    # v0.1.2 already keeps a non-loopback -webui in the saved conf
+    # v0.1.3 already keeps a non-loopback -webui in the saved conf
     # (ui.alignWebUIWithListen and the post-wizard refresh in cmd/dogego).
     # Do not postPatch those files. The old patch targets are gone and Nix would stop the build.
 

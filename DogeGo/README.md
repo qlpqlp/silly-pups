@@ -6,7 +6,7 @@ Installs **[DogeGo](https://github.com/dogego-org/dogego)** (Go Dogecoin full no
 
 Older pins (`9d88c34` and earlier) **do not** implement `-notls`. The wizard always defaulted to `webui_tls_local` + OS CA install. Nix `postPatch` workarounds were fragile, and the old setup UI treated missing `webui_tls_local` in JSON (`omitempty`) as “TLS on”, so saving the wizard could turn HTTPS back on.
 
-This pup pins DogeGo **v0.1.3-beta** (`16604d5282fc5432362786dbc9635670509f3887`, native `-notls` / `DOGEGO_NO_TLS`) and starts with:
+This pup pins DogeGo **v0.1.4-beta** (`d09d460e1e6c260964bbf1743fef08c6f226bb5c`, native `-notls` / `DOGEGO_NO_TLS`) and starts with:
 
 ```bash
 DOGEGO_NO_TLS=1 DOGEGO_NOTLS=1 dogego node -webui $DBX_PUP_IP:2013 -nobrowser -tray=false -firewall never -notls
@@ -14,9 +14,9 @@ DOGEGO_NO_TLS=1 DOGEGO_NOTLS=1 dogego node -webui $DBX_PUP_IP:2013 -nobrowser -t
 
 ## Setup
 
-Source is built from `https://github.com/dogego-org/dogego`. The Go module root is `core/` (`cd core` in `pup.nix`). v0.1.3 already keeps a non-loopback `-webui` after the setup wizard, so `pup.nix` does not patch `main.go` or `setup.go`.
+Source is built from `https://github.com/dogego-org/dogego`. The Go module root is `core/` (`cd core` in `pup.nix`). v0.1.4 already keeps a non-loopback `-webui` after the setup wizard, so `pup.nix` does not patch `main.go` or `setup.go`.
 
-There is **no DogeBox pup config UI**. The pup starts the DogeGo **setup wizard** over **plain HTTP**. Use datadir `./dogedata` (under `/storage/dogego`) and finish setup in the web UI.
+There is **no DogeBox pup config UI**. The pup starts the DogeGo **setup wizard** over **plain HTTP**. Use datadir `./dogedata` (under `/storage/dogego`) and finish setup in the web UI. Set a 6-digit dashboard PIN. From v0.1.4, DogeGo treats the DogeBox proxy as local only after that PIN session. Wallet backup, settings writes, and PIN setup otherwise return 403 through the proxy.
 
 `manifest.json` → `container.build.nixFileSha256` is the **LF-normalized SHA-256 of `pup.nix` only**. After changing `src.rev`, refresh `src.hash` and `goModules.outputHash` from the Nix `got: sha256-...` errors, then recompute `nixFileSha256`.
 
@@ -33,11 +33,11 @@ There is **no DogeBox pup config UI**. The pup starts the DogeGo **setup wizard*
 
 ### Running mainnet and testnet together
 
-DogeGo runs testnet as a second process with its own conf (`dogedata/dogecoinconf.testnet.json`) and its own dashboard on port 2014. v0.1.3-beta keeps the mainnet listen host for that dashboard, so a non-loopback mainnet address becomes the same host on port 2014. If an older conf still says `localhost:2014`, the entrypoint rewrites it to `$DBX_PUP_IP:2014` on start.
+DogeGo runs testnet as a second process with its own conf (`dogedata/dogecoinconf.testnet.json`) and its own dashboard on port 2014. v0.1.4-beta keeps the mainnet listen host for that dashboard, so a non-loopback mainnet address becomes the same host on port 2014. If an older conf still says `localhost:2014`, the entrypoint rewrites it to `$DBX_PUP_IP:2014` on start.
 
 1. Switch both networks on (setup wizard, or Settings → Networks).
 2. **Restart the pup once** from DogeBox.
-3. Open the second web UI link (port 2014) on the pup page. v0.1.3-beta's network badge uses the host the browser is already on.
+3. Open the second web UI link (port 2014) on the pup page. v0.1.4-beta's network badge uses the host the browser is already on.
 
 ## Firewall banner
 

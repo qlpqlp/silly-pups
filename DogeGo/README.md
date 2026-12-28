@@ -6,7 +6,7 @@ Installs **[DogeGo](https://github.com/dogego-org/dogego)** (Go Dogecoin full no
 
 Older pins (`9d88c34` and earlier) **do not** implement `-notls`. The wizard always defaulted to `webui_tls_local` + OS CA install. Nix `postPatch` workarounds were fragile, and the old setup UI treated missing `webui_tls_local` in JSON (`omitempty`) as “TLS on”, so saving the wizard could turn HTTPS back on.
 
-This pup pins DogeGo **v0.1.4-beta** (`d09d460e1e6c260964bbf1743fef08c6f226bb5c`, native `-notls` / `DOGEGO_NO_TLS`) and starts with:
+This pup pins DogeGo **v0.1.4-beta** (`f4365c3c942ab407baee981a095432df51945036`, native `-notls` / `DOGEGO_NO_TLS`) and starts with:
 
 ```bash
 DOGEGO_NO_TLS=1 DOGEGO_NOTLS=1 dogego node -webui $DBX_PUP_IP:2013 -nobrowser -tray=false -firewall never -notls
@@ -16,7 +16,7 @@ DOGEGO_NO_TLS=1 DOGEGO_NOTLS=1 dogego node -webui $DBX_PUP_IP:2013 -nobrowser -t
 
 Source is built from `https://github.com/dogego-org/dogego`. The Go module root is `core/` (`cd core` in `pup.nix`). v0.1.4 already keeps a non-loopback `-webui` after the setup wizard, so `pup.nix` does not patch `main.go` or `setup.go`.
 
-There is **no DogeBox pup config UI**. The pup starts the DogeGo **setup wizard** over **plain HTTP**. Use datadir `./dogedata` (under `/storage/dogego`) and finish setup in the web UI. Set a 6-digit dashboard PIN. From v0.1.4, DogeGo treats the DogeBox proxy as local only after that PIN session. Wallet backup, settings writes, and PIN setup otherwise return 403 through the proxy.
+There is **no DogeBox pup config UI**. The pup starts the DogeGo **setup wizard** over **plain HTTP**. Use datadir `./dogedata` (under `/storage/dogego`) and finish setup in the web UI. Set a 6-digit dashboard PIN. From v0.1.4, DogeGo treats the DogeBox proxy as local only after that PIN session. First-run setup, PIN status, PIN setup, and unlock stay reachable from the proxy. Wallet backup and settings writes otherwise return 403.
 
 `manifest.json` → `container.build.nixFileSha256` is the **LF-normalized SHA-256 of `pup.nix` only**. After changing `src.rev`, refresh `src.hash` and `goModules.outputHash` from the Nix `got: sha256-...` errors, then recompute `nixFileSha256`.
 

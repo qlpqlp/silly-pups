@@ -10,7 +10,7 @@
 #
 # DogeBox proxies from a private IP: set DOGEGO_TRUST_PRIVATE_CLIENTS=1.
 # From v0.1.4, private clients count as local only after a dashboard PIN session.
-# Setup wallet-backup and other loopback-gated APIs otherwise return 403.
+# First-run setup, PIN status, PIN setup, and unlock stay reachable from the proxy.
 # Force webui=$DBX_PUP_IP:2013 in conf + CLI (wizard defaults to localhost and
 # would break the proxy right after first setup until container restart).
 # DOGEGO_HEADLESS=1 / -tray=false avoid desktop tray/DBus noise in the pup.
@@ -33,9 +33,10 @@
 let
   src = pkgs.fetchgit {
     url = "https://github.com/dogego-org/dogego.git";
-    # Release v0.1.4-beta (d09d460e1e6c260964bbf1743fef08c6f226bb5c).
-    rev = "d09d460e1e6c260964bbf1743fef08c6f226bb5c";
-    hash = "sha256-Qz2cmaue/D4aAsd6ceOqjgCj+FvX1yGMx3KxiuGfxwA=";
+    # Release v0.1.4-beta (f4365c3c942ab407baee981a095432df51945036).
+    # Retagged after d09d460 for the DogeBox PIN proxy fix.
+    rev = "f4365c3c942ab407baee981a095432df51945036";
+    hash = "sha256-sZsPvyGPLB6zYdnDtQw96xBCfuNGujnPSmdzAUMrTVE=";
   };
 
   goModules = pkgs.stdenv.mkDerivation {

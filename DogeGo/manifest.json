@@ -2,12 +2,12 @@
   "manifestVersion": 1,
   "meta": {
     "name": "DogeGo",
-    "version": "0.1.9",
+    "version": "0.1.11",
     "logoPath": "logo.png",
     "shortDescription": "Much Faster Full Dogecoin Node",
-    "longDescription": "DogeGo is an open-source Dogecoin full node written in Go, with a built-in web dashboard, BlockStep explorer, HD wallet, and Core-compatible JSON-RPC. This PUP starts the setup wizard over plain HTTP (native -notls / DOGEGO_NO_TLS) for DogeBox. Built from DogeGo v0.1.4-beta. Use ./dogedata under /storage/dogego in the wizard, set a dashboard PIN, then configure the node in the web UI.",
+    "longDescription": "DogeGo is an open-source Dogecoin full node written in Go, with a built-in web dashboard, BlockStep explorer, HD wallet, and Core-compatible JSON-RPC. This PUP starts the setup wizard over plain HTTP (native -notls / DOGEGO_NO_TLS) for DogeBox. Built from DogeGo v0.1.5-beta. Use ./dogedata under /storage/dogego in the wizard, set a dashboard PIN, then configure the node in the web UI.",
     "upstreamVersions": {
-      "DogeGo": "0.1.4-beta"
+      "DogeGo": "0.1.5-beta"
     }
   },
   "config": {
@@ -16,7 +16,7 @@
   "container": {
     "build": {
       "nixFile": "pup.nix",
-      "nixFileSha256": "3d708fb19f151af4bc2f572c01cf9ae0b4cef8c3b82f95d58e58e06bcabf83f8"
+      "nixFileSha256": "a905df3bbb09702b953fb91ed41270d66cbf891cb409fd03ea9d09755f4f885e"
     },
     "services": [
       {
@@ -41,7 +41,9 @@
         "name": "webui",
         "type": "http",
         "port": 2013,
-        "interfaces": ["dogego-webui"],
+        "interfaces": [
+          "dogego-webui"
+        ],
         "listenOnHost": true,
         "webUI": true
       },
@@ -49,7 +51,9 @@
         "name": "webui-testnet",
         "type": "http",
         "port": 2014,
-        "interfaces": ["dogego-webui-testnet"],
+        "interfaces": [
+          "dogego-webui-testnet"
+        ],
         "listenOnHost": true,
         "webUI": true
       },
@@ -57,7 +61,9 @@
         "name": "p2p-mainnet",
         "type": "tcp",
         "port": 22556,
-        "interfaces": ["dogego-p2p-mainnet"],
+        "interfaces": [
+          "dogego-p2p-mainnet"
+        ],
         "listenOnHost": true,
         "webUI": false
       },
@@ -65,7 +71,9 @@
         "name": "p2p-testnet",
         "type": "tcp",
         "port": 44556,
-        "interfaces": ["dogego-p2p-testnet"],
+        "interfaces": [
+          "dogego-p2p-testnet"
+        ],
         "listenOnHost": true,
         "webUI": false
       },
@@ -73,7 +81,9 @@
         "name": "rpc-mainnet",
         "type": "tcp",
         "port": 22555,
-        "interfaces": ["dogego-rpc"],
+        "interfaces": [
+          "dogego-rpc"
+        ],
         "listenOnHost": true,
         "webUI": false
       },
@@ -81,7 +91,9 @@
         "name": "rpc-testnet",
         "type": "tcp",
         "port": 44555,
-        "interfaces": ["dogego-rpc"],
+        "interfaces": [
+          "dogego-rpc"
+        ],
         "listenOnHost": true,
         "webUI": false
       }
@@ -97,7 +109,9 @@
           "name": "WebUI",
           "description": "DogeGo web dashboard",
           "severity": 2,
-          "routes": ["/*"],
+          "routes": [
+            "/*"
+          ],
           "port": 2013
         }
       ]
@@ -110,7 +124,9 @@
           "name": "WebUI",
           "description": "DogeGo testnet web dashboard (answers only when both networks are switched on)",
           "severity": 2,
-          "routes": ["/*"],
+          "routes": [
+            "/*"
+          ],
           "port": 2014
         }
       ]

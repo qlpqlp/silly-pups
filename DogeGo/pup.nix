@@ -9,7 +9,7 @@
 # and omitempty JSON makes the old setup UI treat "TLS off" as "TLS on" when saving.
 #
 # DogeBox proxies from a private IP: set DOGEGO_TRUST_PRIVATE_CLIENTS=1.
-# From v0.1.4, private clients count as local only after a dashboard PIN session.
+# From v0.1.5, private clients count as local only after a dashboard PIN session.
 # First-run setup, PIN status, PIN setup, and unlock stay reachable from the proxy.
 # Force webui=$DBX_PUP_IP:2013 in conf + CLI (wizard defaults to localhost and
 # would break the proxy right after first setup until container restart).
@@ -26,17 +26,16 @@
 # top-level CGO_ENABLED = "0" (legacy/injected) makes evaluation fail with
 # overlapping env vs derivation attributes.
 #
-# v0.1.4-beta source lives in core/. Keep src.hash / goModules outputHash in sync
+# v0.1.5-beta source lives in core/. Keep src.hash / goModules outputHash in sync
 # with the pinned rev, then recompute manifest.json nixFileSha256 (LF SHA-256 of this file).
 { pkgs ? import <nixpkgs> {} }:
 
 let
   src = pkgs.fetchgit {
     url = "https://github.com/dogego-org/dogego.git";
-    # Release v0.1.4-beta (f4365c3c942ab407baee981a095432df51945036).
-    # Retagged after d09d460 for the DogeBox PIN proxy fix.
-    rev = "f4365c3c942ab407baee981a095432df51945036";
-    hash = "sha256-sZsPvyGPLB6zYdnDtQw96xBCfuNGujnPSmdzAUMrTVE=";
+    # Release v0.1.5-beta (a0a6aeaa41e532cf882921e2bd205de87b1a3780).
+    rev = "a0a6aeaa41e532cf882921e2bd205de87b1a3780";
+    hash = "sha256-KhtZB/SCuoTaHef+wHcMhXh0q9EA38O6k3W8hiFmwso=";
   };
 
   goModules = pkgs.stdenv.mkDerivation {
@@ -78,14 +77,14 @@ let
 
   dogego_bin = pkgs.stdenv.mkDerivation {
     pname = "dogego";
-    version = "0.1.4";
+    version = "0.1.5";
     inherit src;
 
     nativeBuildInputs = [ pkgs.go_1_24 ];
 
     dontConfigure = true;
 
-    # v0.1.4 already keeps a non-loopback -webui in the saved conf
+    # v0.1.5 already keeps a non-loopback -webui in the saved conf
     # (ui.alignWebUIWithListen and the post-wizard refresh in cmd/dogego).
     # Do not postPatch those files. The old patch targets are gone and Nix would stop the build.
 
